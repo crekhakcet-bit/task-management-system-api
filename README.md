@@ -115,12 +115,12 @@ npm install
 Copy `.env.example` to `.env`:
 
 ```env
-PORT=5000
+PORT=5050
 MONGO_URI=mongodb://127.0.0.1:27017/task_management
 NODE_ENV=development
 ```
 
-> **macOS Note:** If port `5000` is used by macOS AirPlay Receiver, you can run with `PORT=5050 npm run dev` or update `PORT` in `.env` and `baseUrl` in Postman.
+> **Note:** Port `5050` is used by default to avoid conflicts with macOS AirPlay Receiver on port `5000`.
 
 ## Running the Application
 

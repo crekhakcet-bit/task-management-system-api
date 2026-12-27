@@ -1,6 +1,6 @@
 # Screenshot Capture Checklist
 
-Capture actual Postman and MongoDB Compass screenshots and save them in this `screenshots/` folder:
+Capture actual Postman and MongoDB Compass screenshots (against `http://localhost:5050`) and save them in this `screenshots/` folder using meaningful filenames (e.g., `01-server-running.png`, `02-create-task-201.png`, etc.):
 
 - [ ] Server running successfully (terminal output)
 - [ ] Create task – `201`
