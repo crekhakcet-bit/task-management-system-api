@@ -17,18 +17,25 @@ export const createTask = async (req, res, next) => {
   }
 };
 
-// Retrieve all tasks with filtering, search, and sorting
+// Retrieve all tasks with filtering, search, sorting, and pagination
 export const getAllTasks = async (req, res, next) => {
   try {
-    const { status, priority, search, sort } = req.query;
+    const { status, priority, category, search, sort } = req.query;
+    const currentPage = Number(req.query.page) || 1;
+    const itemsPerPage = Number(req.query.limit) || 10;
+    const skip = (currentPage - 1) * itemsPerPage;
 
     const filter = {};
     if (status) filter.status = status;
     if (priority) filter.priority = priority;
+    if (category) filter.category = category;
     if (search && search.trim() !== '') {
       const safePattern = escapeRegex(search.trim());
       filter.title = { $regex: safePattern, $options: 'i' };
     }
+
+    const totalTasks = await Task.countDocuments(filter);
+    const totalPages = Math.ceil(totalTasks / itemsPerPage);
 
     let tasks;
     if (sort === 'dueDate') {
@@ -41,17 +48,30 @@ export const getAllTasks = async (req, res, next) => {
           },
         },
         { $sort: { hasDueDate: 1, dueDate: 1, createdAt: -1 } },
+        { $skip: skip },
+        { $limit: itemsPerPage },
         { $project: { hasDueDate: 0 } },
       ]);
     } else {
       const sortOrder = sort === 'oldest' ? { createdAt: 1 } : { createdAt: -1 };
-      tasks = await Task.find(filter).sort(sortOrder);
+      tasks = await Task.find(filter)
+        .sort(sortOrder)
+        .skip(skip)
+        .limit(itemsPerPage);
     }
 
     res.status(200).json({
       success: true,
       message: 'Tasks retrieved successfully',
       data: tasks,
+      pagination: {
+        currentPage,
+        itemsPerPage,
+        totalTasks,
+        totalPages,
+        hasNextPage: currentPage < totalPages,
+        hasPreviousPage: currentPage > 1,
+      },
     });
   } catch (error) {
     next(error);
@@ -77,6 +97,25 @@ export const getTaskStats = async (req, res, next) => {
         inProgress,
         completed,
       },
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// Retrieve overdue tasks (dueDate in the past and status not Completed)
+export const getOverdueTasks = async (req, res, next) => {
+  try {
+    const now = new Date();
+    const tasks = await Task.find({
+      dueDate: { $ne: null, $lt: now },
+      status: { $ne: 'Completed' },
+    }).sort({ dueDate: 1 });
+
+    res.status(200).json({
+      success: true,
+      message: 'Overdue tasks retrieved successfully',
+      data: tasks,
     });
   } catch (error) {
     next(error);

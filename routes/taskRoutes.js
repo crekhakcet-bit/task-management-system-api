@@ -3,6 +3,7 @@ import {
   createTask,
   getAllTasks,
   getTaskStats,
+  getOverdueTasks,
   getTaskById,
   updateTask,
   deleteTask,
@@ -18,6 +19,7 @@ const router = express.Router();
 
 router.route('/').post(validateCreateTask, createTask).get(validateTaskQuery, getAllTasks);
 router.get('/stats', getTaskStats);
+router.get('/overdue', getOverdueTasks);
 router
   .route('/:id')
   .get(validateObjectId, getTaskById)
