@@ -1,6 +1,7 @@
 import express from 'express';
 import dotenv from 'dotenv';
 import connectDB from './config/db.js';
+import taskRoutes from './routes/taskRoutes.js';
 
 dotenv.config();
 
@@ -20,6 +21,9 @@ app.get('/', (req, res) => {
     },
   });
 });
+
+// Task routes
+app.use('/api/tasks', taskRoutes);
 
 const startServer = async () => {
   await connectDB();
