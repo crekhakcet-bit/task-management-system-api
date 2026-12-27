@@ -6,10 +6,20 @@ import {
   updateTask,
   deleteTask,
 } from '../controllers/taskController.js';
+import {
+  validateObjectId,
+  validateCreateTask,
+  validateUpdateTask,
+  validateTaskQuery,
+} from '../middleware/validationMiddleware.js';
 
 const router = express.Router();
 
-router.route('/').post(createTask).get(getAllTasks);
-router.route('/:id').get(getTaskById).patch(updateTask).delete(deleteTask);
+router.route('/').post(validateCreateTask, createTask).get(validateTaskQuery, getAllTasks);
+router
+  .route('/:id')
+  .get(validateObjectId, getTaskById)
+  .patch(validateObjectId, validateUpdateTask, updateTask)
+  .delete(validateObjectId, deleteTask);
 
 export default router;
