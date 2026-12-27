@@ -1,5 +1,8 @@
 import Task from '../models/taskModel.js';
 
+// Escape special regex characters in search input
+const escapeRegex = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
 // Create a new task
 export const createTask = async (req, res, next) => {
   try {
@@ -14,14 +17,66 @@ export const createTask = async (req, res, next) => {
   }
 };
 
-// Retrieve all tasks
+// Retrieve all tasks with filtering, search, and sorting
 export const getAllTasks = async (req, res, next) => {
   try {
-    const tasks = await Task.find().sort({ createdAt: -1 });
+    const { status, priority, search, sort } = req.query;
+
+    const filter = {};
+    if (status) filter.status = status;
+    if (priority) filter.priority = priority;
+    if (search && search.trim() !== '') {
+      const safePattern = escapeRegex(search.trim());
+      filter.title = { $regex: safePattern, $options: 'i' };
+    }
+
+    let tasks;
+    if (sort === 'dueDate') {
+      // Sort tasks with deadlines first (ascending), then tasks without deadlines
+      tasks = await Task.aggregate([
+        { $match: filter },
+        {
+          $addFields: {
+            hasDueDate: { $cond: [{ $eq: ['$dueDate', null] }, 1, 0] },
+          },
+        },
+        { $sort: { hasDueDate: 1, dueDate: 1, createdAt: -1 } },
+        { $project: { hasDueDate: 0 } },
+      ]);
+    } else {
+      const sortOrder = sort === 'oldest' ? { createdAt: 1 } : { createdAt: -1 };
+      tasks = await Task.find(filter).sort(sortOrder);
+    }
+
     res.status(200).json({
       success: true,
       message: 'Tasks retrieved successfully',
       data: tasks,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// Retrieve task statistics from MongoDB
+export const getTaskStats = async (req, res, next) => {
+  try {
+    const [total, pending, inProgress, completed] = await Promise.all([
+      Task.countDocuments(),
+      Task.countDocuments({ status: 'Pending' }),
+      Task.countDocuments({ status: 'In Progress' }),
+      Task.countDocuments({ status: 'Completed' }),
+    ]);
+
+    res.status(200).json({
+      success: true,
+      message: 'Task statistics retrieved successfully',
+      data: {
+        total,
+        pending,
+        inProgress,
+        completed,
+      },
     });
   } catch (error) {
     next(error);
