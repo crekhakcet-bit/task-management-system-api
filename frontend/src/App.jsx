@@ -28,6 +28,8 @@ import {
   getStoredApiKey,
   setStoredApiKey,
   clearStoredApiKey,
+  isGuestMode,
+  setGuestMode,
 } from './services/taskApi';
 import { useTheme } from './hooks/useTheme';
 import { useDebounce } from './hooks/useDebounce';
@@ -44,6 +46,7 @@ import { SettingsPage } from './pages/SettingsPage';
 export default function App() {
   const { theme, setTheme, toggleTheme } = useTheme();
   const [apiKey, setApiKey] = useState(() => getStoredApiKey());
+  const [guest, setGuest] = useState(() => isGuestMode());
   const [keyInput, setKeyInput] = useState('');
   const [keyError, setKeyError] = useState('');
   const [verifyingKey, setVerifyingKey] = useState(false);
@@ -179,13 +182,20 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    if (!apiKey) return;
+    if (!apiKey && !guest) return;
     if (activeNav === 'dashboard') {
       fetchDashboardData();
     } else if (activeNav !== 'settings') {
       fetchTaskList();
     }
-  }, [apiKey, activeNav, fetchDashboardData, fetchTaskList]);
+  }, [apiKey, guest, activeNav, fetchDashboardData, fetchTaskList]);
+
+  const handleContinueAsGuest = () => {
+    clearStoredApiKey();
+    setApiKey('');
+    setGuestMode(true);
+    setGuest(true);
+  };
 
   const handleUnlock = async (e) => {
     e.preventDefault();
@@ -210,7 +220,9 @@ export default function App() {
 
   const handleLock = () => {
     clearStoredApiKey();
+    setGuestMode(false);
     setApiKey('');
+    setGuest(false);
     setError('');
   };
 
@@ -297,7 +309,7 @@ export default function App() {
 
   const isTaskView = !['dashboard', 'settings'].includes(activeNav);
 
-  if (!apiKey) {
+  if (!apiKey && !guest) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-[#F8F7FC] dark:bg-slate-950 p-4">
         <div className="w-full max-w-md rounded-2xl bg-white dark:bg-slate-900 border border-purple-100 dark:border-slate-800 p-6 sm:p-8 shadow-lg space-y-5">
@@ -342,6 +354,23 @@ export default function App() {
               {verifyingKey ? 'Verifying...' : 'Unlock Workspace'}
             </button>
           </form>
+
+          <div className="relative flex py-1 items-center">
+            <div className="flex-grow border-t border-purple-100 dark:border-slate-800" />
+            <span className="shrink mx-3 text-xs text-slate-400">or</span>
+            <div className="flex-grow border-t border-purple-100 dark:border-slate-800" />
+          </div>
+
+          <button
+            type="button"
+            onClick={handleContinueAsGuest}
+            className="w-full py-2.5 rounded-xl border border-purple-300 dark:border-purple-700 bg-purple-50 dark:bg-purple-950/40 text-purple-800 dark:text-purple-200 text-sm font-semibold hover:bg-purple-100 dark:hover:bg-purple-900/50 transition-colors"
+          >
+            Continue as Guest (Demo Mode)
+          </button>
+          <p className="text-[11px] text-center text-slate-400">
+            Guest mode uses isolated browser storage with sample tasks.
+          </p>
         </div>
       </div>
     );
@@ -377,7 +406,11 @@ export default function App() {
                 }`}
               />
               <span className="text-slate-500 dark:text-slate-400 hidden sm:inline">
-                {serverOnline ? 'API Connected (localhost:5050)' : 'API Disconnected'}
+                {guest
+                  ? 'Demo Mode (Guest)'
+                  : serverOnline
+                  ? 'API Connected'
+                  : 'API Disconnected'}
               </span>
             </div>
           </div>

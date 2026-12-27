@@ -1,12 +1,28 @@
 import axios from 'axios';
+import {
+  guestGetTasks,
+  guestGetTaskById,
+  guestCreateTask,
+  guestUpdateTask,
+  guestDeleteTask,
+  guestGetTaskStats,
+  guestGetOverdueTasks,
+} from './guestStore';
 
 const isProd = import.meta.env.PROD;
 const configuredApiUrl = import.meta.env.VITE_API_BASE_URL;
 const API_KEY_STORAGE = 'taskflow-api-key';
+const GUEST_MODE_STORAGE = 'taskflow-guest-mode';
 
 export const getStoredApiKey = () => sessionStorage.getItem(API_KEY_STORAGE) || '';
 export const setStoredApiKey = (key) => sessionStorage.setItem(API_KEY_STORAGE, key.trim());
 export const clearStoredApiKey = () => sessionStorage.removeItem(API_KEY_STORAGE);
+
+export const isGuestMode = () => sessionStorage.getItem(GUEST_MODE_STORAGE) === 'true';
+export const setGuestMode = (enabled) => {
+  if (enabled) sessionStorage.setItem(GUEST_MODE_STORAGE, 'true');
+  else sessionStorage.removeItem(GUEST_MODE_STORAGE);
+};
 
 const api = axios.create({
   baseURL: configuredApiUrl || (isProd ? '' : '/api'),
@@ -41,6 +57,7 @@ export const getErrorMessage = (error) => {
 };
 
 export const checkServerHealth = async () => {
+  if (isGuestMode()) return { success: true, data: { status: 'OK' } };
   if (isProd && !configuredApiUrl) {
     throw new Error('No public backend API URL is configured.');
   }
@@ -52,6 +69,7 @@ export const checkServerHealth = async () => {
 };
 
 export const getTasks = async (params = {}) => {
+  if (isGuestMode()) return guestGetTasks(params);
   const cleanParams = Object.fromEntries(
     Object.entries(params).filter(([, value]) => value !== '' && value !== undefined && value !== null)
   );
@@ -60,31 +78,37 @@ export const getTasks = async (params = {}) => {
 };
 
 export const getTaskById = async (id) => {
+  if (isGuestMode()) return guestGetTaskById(id);
   const { data } = await api.get(`/tasks/${id}`);
   return data;
 };
 
 export const createTask = async (payload) => {
+  if (isGuestMode()) return guestCreateTask(payload);
   const { data } = await api.post('/tasks', payload);
   return data;
 };
 
 export const updateTask = async (id, payload) => {
+  if (isGuestMode()) return guestUpdateTask(id, payload);
   const { data } = await api.patch(`/tasks/${id}`, payload);
   return data;
 };
 
 export const deleteTask = async (id) => {
+  if (isGuestMode()) return guestDeleteTask(id);
   const { data } = await api.delete(`/tasks/${id}`);
   return data;
 };
 
 export const getTaskStats = async () => {
+  if (isGuestMode()) return guestGetTaskStats();
   const { data } = await api.get('/tasks/stats');
   return data;
 };
 
 export const getOverdueTasks = async () => {
+  if (isGuestMode()) return guestGetOverdueTasks();
   const { data } = await api.get('/tasks/overdue');
   return data;
 };
