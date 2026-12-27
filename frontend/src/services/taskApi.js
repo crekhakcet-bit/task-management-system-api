@@ -1,7 +1,10 @@
 import axios from 'axios';
 
+const isProd = import.meta.env.PROD;
+const configuredApiUrl = import.meta.env.VITE_API_BASE_URL;
+
 const api = axios.create({
-  baseURL: import.meta.env.VITE_API_BASE_URL || '/api',
+  baseURL: configuredApiUrl || (isProd ? '' : '/api'),
   timeout: 10000,
   headers: {
     'Content-Type': 'application/json',
@@ -9,6 +12,9 @@ const api = axios.create({
 });
 
 export const getErrorMessage = (error) => {
+  if (isProd && !configuredApiUrl) {
+    return 'No public backend API URL is configured. Set VITE_API_BASE_URL to connect to a live server.';
+  }
   if (error.response?.data?.message) {
     return error.response.data.message;
   }
@@ -16,13 +22,19 @@ export const getErrorMessage = (error) => {
     return 'Request timed out. Please try again.';
   }
   if (!error.response) {
-    return 'Unable to reach the server. Please ensure the backend is running on http://localhost:5050.';
+    return 'Unable to reach the backend server. Please ensure the API is running and accessible.';
   }
   return error.message || 'An unexpected error occurred.';
 };
 
 export const checkServerHealth = async () => {
-  const { data } = await axios.get('/health', { timeout: 5000 });
+  if (isProd && !configuredApiUrl) {
+    throw new Error('No public backend API URL is configured.');
+  }
+  const healthUrl = configuredApiUrl
+    ? `${configuredApiUrl.replace(/\/api\/?$/, '')}/`
+    : '/health';
+  const { data } = await axios.get(healthUrl, { timeout: 5000 });
   return data;
 };
 
