@@ -26,20 +26,15 @@ Managing daily tasks effectively requires a reliable backend service that can st
 
 ## Technology Stack
 
-- **Runtime:** Node.js (ES Modules)
-- **Framework:** Express.js
+- **Backend:** Node.js (ES Modules), Express.js, Mongoose, dotenv, Nodemon
+- **Frontend:** React.js (Vite), Tailwind CSS, Lucide React, Axios
 - **Database:** MongoDB Community Server (local)
-- **ODM:** Mongoose
-- **Environment Config:** dotenv
-- **Dev Server:** Nodemon
 - **API Testing:** Postman
 
 ## System Architecture
 
 ```text
-Client (Postman) -> Express Routes -> Validation Middleware -> Controller -> Mongoose Model -> Local MongoDB
-                                                                  |
-                                                        Error Middleware (400/404/500)
+React Frontend (localhost:5173) --(Vite Proxy /api)--> Express Backend (localhost:5050) --> Local MongoDB
 ```
 
 ## Folder Structure
@@ -124,6 +119,7 @@ NODE_ENV=development
 
 ## Running the Application
 
+### Backend (`http://localhost:5050`)
 ```bash
 # Development mode (with Nodemon)
 npm run dev
@@ -131,6 +127,15 @@ npm run dev
 # Production mode
 npm start
 ```
+
+### Frontend (`http://localhost:5173`)
+```bash
+cd frontend
+npm install
+npm run dev
+```
+
+> The frontend uses a Vite development proxy (`frontend/vite.config.js`) to forward `/api` requests to `http://localhost:5050`, so no CORS changes are needed on the backend.
 
 ## Complete API Endpoint Documentation
 
