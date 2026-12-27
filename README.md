@@ -204,7 +204,11 @@ Status codes used: `200` (OK), `201` (Created), `400` (Bad Request / Validation 
 
 ## Screenshots
 
-See [screenshots/CHECKLIST.md](./screenshots/CHECKLIST.md) for the required Postman and MongoDB Compass screenshot checklist.
+### Captured Postman Screenshot
+
+![Postman API Testing](./screenshots/Screenshot%202026-12-27%20at%205.33.52%E2%80%AFPM.png)
+
+See [screenshots/CHECKLIST.md](./screenshots/CHECKLIST.md) for the full Postman and MongoDB Compass screenshot checklist.
 
 ## Deployment Limitations
 
