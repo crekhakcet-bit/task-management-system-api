@@ -12,6 +12,8 @@ import {
   X,
   ChevronLeft,
   ChevronRight,
+  KeyRound,
+  LogOut,
 } from 'lucide-react';
 import {
   checkServerHealth,
@@ -23,6 +25,9 @@ import {
   getTaskStats,
   getOverdueTasks,
   getErrorMessage,
+  getStoredApiKey,
+  setStoredApiKey,
+  clearStoredApiKey,
 } from './services/taskApi';
 import { useTheme } from './hooks/useTheme';
 import { useDebounce } from './hooks/useDebounce';
@@ -38,6 +43,10 @@ import { SettingsPage } from './pages/SettingsPage';
 
 export default function App() {
   const { theme, setTheme, toggleTheme } = useTheme();
+  const [apiKey, setApiKey] = useState(() => getStoredApiKey());
+  const [keyInput, setKeyInput] = useState('');
+  const [keyError, setKeyError] = useState('');
+  const [verifyingKey, setVerifyingKey] = useState(false);
 
   // Navigation & layout
   const [activeNav, setActiveNav] = useState('dashboard');
@@ -170,12 +179,40 @@ export default function App() {
   }, []);
 
   useEffect(() => {
+    if (!apiKey) return;
     if (activeNav === 'dashboard') {
       fetchDashboardData();
     } else if (activeNav !== 'settings') {
       fetchTaskList();
     }
-  }, [activeNav, fetchDashboardData, fetchTaskList]);
+  }, [apiKey, activeNav, fetchDashboardData, fetchTaskList]);
+
+  const handleUnlock = async (e) => {
+    e.preventDefault();
+    if (!keyInput.trim()) {
+      setKeyError('Please enter your API key.');
+      return;
+    }
+    setVerifyingKey(true);
+    setKeyError('');
+    setStoredApiKey(keyInput.trim());
+    try {
+      await getTaskStats();
+      setApiKey(keyInput.trim());
+      setKeyInput('');
+    } catch (err) {
+      clearStoredApiKey();
+      setKeyError(getErrorMessage(err));
+    } finally {
+      setVerifyingKey(false);
+    }
+  };
+
+  const handleLock = () => {
+    clearStoredApiKey();
+    setApiKey('');
+    setError('');
+  };
 
   const handleNavigate = (navId, optionalCategory = '') => {
     setActiveNav(navId);
@@ -260,6 +297,56 @@ export default function App() {
 
   const isTaskView = !['dashboard', 'settings'].includes(activeNav);
 
+  if (!apiKey) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-[#F8F7FC] dark:bg-slate-950 p-4">
+        <div className="w-full max-w-md rounded-2xl bg-white dark:bg-slate-900 border border-purple-100 dark:border-slate-800 p-6 sm:p-8 shadow-lg space-y-5">
+          <div className="flex items-center gap-3">
+            <div className="p-3 rounded-xl bg-purple-100 dark:bg-purple-900/40 text-purple-700 dark:text-purple-300">
+              <KeyRound className="w-6 h-6" />
+            </div>
+            <div>
+              <h1 className="text-xl font-bold text-slate-900 dark:text-white">TaskFlow Access</h1>
+              <p className="text-xs text-slate-500 dark:text-slate-400">
+                Enter your API key to access the Task Management System
+              </p>
+            </div>
+          </div>
+
+          {keyError && (
+            <div className="p-3 rounded-xl bg-red-50 dark:bg-red-950/60 border border-red-200 dark:border-red-800 text-sm text-red-700 dark:text-red-300">
+              {keyError}
+            </div>
+          )}
+
+          <form onSubmit={handleUnlock} className="space-y-4">
+            <div>
+              <label htmlFor="api-key-input" className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">
+                API Key
+              </label>
+              <input
+                id="api-key-input"
+                type="password"
+                value={keyInput}
+                onChange={(e) => setKeyInput(e.target.value)}
+                placeholder="Paste your x-api-key"
+                className="w-full px-3.5 py-2.5 rounded-xl border border-purple-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-purple-600"
+                required
+              />
+            </div>
+            <button
+              type="submit"
+              disabled={verifyingKey}
+              className="w-full py-2.5 rounded-xl bg-purple-700 text-white text-sm font-medium hover:bg-purple-800 disabled:opacity-60 transition-colors"
+            >
+              {verifyingKey ? 'Verifying...' : 'Unlock Workspace'}
+            </button>
+          </form>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="min-h-screen flex bg-[#F8F7FC] dark:bg-slate-950 text-slate-900 dark:text-slate-100">
       <Sidebar
@@ -303,6 +390,16 @@ export default function App() {
               className="p-2 rounded-xl border border-purple-100 dark:border-slate-800 text-slate-600 dark:text-slate-300 hover:bg-purple-50 dark:hover:bg-slate-800"
             >
               {theme === 'dark' ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
+            </button>
+
+            <button
+              type="button"
+              onClick={handleLock}
+              title="Lock workspace"
+              aria-label="Lock workspace"
+              className="p-2 rounded-xl border border-purple-100 dark:border-slate-800 text-slate-600 dark:text-slate-300 hover:bg-purple-50 dark:hover:bg-slate-800"
+            >
+              <LogOut className="w-4 h-4" />
             </button>
 
             <button

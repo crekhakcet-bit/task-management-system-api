@@ -2,6 +2,11 @@ import axios from 'axios';
 
 const isProd = import.meta.env.PROD;
 const configuredApiUrl = import.meta.env.VITE_API_BASE_URL;
+const API_KEY_STORAGE = 'taskflow-api-key';
+
+export const getStoredApiKey = () => sessionStorage.getItem(API_KEY_STORAGE) || '';
+export const setStoredApiKey = (key) => sessionStorage.setItem(API_KEY_STORAGE, key.trim());
+export const clearStoredApiKey = () => sessionStorage.removeItem(API_KEY_STORAGE);
 
 const api = axios.create({
   baseURL: configuredApiUrl || (isProd ? '' : '/api'),
@@ -9,6 +14,14 @@ const api = axios.create({
   headers: {
     'Content-Type': 'application/json',
   },
+});
+
+api.interceptors.request.use((config) => {
+  const key = getStoredApiKey();
+  if (key) {
+    config.headers['x-api-key'] = key;
+  }
+  return config;
 });
 
 export const getErrorMessage = (error) => {
